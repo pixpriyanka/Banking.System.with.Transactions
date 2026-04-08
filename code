@@ -1,0 +1,158 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX 100
+
+
+struct Transaction {
+    char type[20];
+    float amount;
+    char category[20];
+};
+
+struct Transaction t[MAX];
+int count = 0;
+
+float balance = 10000;   // Initial balance
+int correctPIN = 1234;   // Default PIN
+
+// PIN authentication
+int authenticate() {
+    int pin;
+    printf("\nEnter PIN: ");
+    scanf("%d", &pin);
+
+    if (pin == correctPIN) {
+        return 1;
+    } else {
+        printf("Incorrect PIN!\n");
+        return 0;
+    }
+}
+
+// Fraud detection 
+void fraudDetection(float amount) {
+    if (amount > 50000) {
+        printf("Fraud Alert: Large transaction detected!\n");
+    }
+
+    int withdrawCount = 0;
+    for (int i = count - 1; i >= 0 && i >= count - 3; i--) {
+        if (strcmp(t[i].type, "Withdraw") == 0) {
+            withdrawCount++;
+        }
+    }
+
+    if (withdrawCount >= 3) {
+        printf("Fraud Alert: Too many withdrawals in short time!\n");
+    }
+}
+
+// Deposit 
+void deposit() {
+    if (!authenticate()) return;
+
+    float amount;
+    printf("Enter deposit amount: ");
+    scanf("%f", &amount);
+
+    balance += amount;
+
+    strcpy(t[count].type, "Deposit");
+    t[count].amount = amount;
+    strcpy(t[count].category, "Income");
+    count++;
+
+    printf("Deposit successful! Balance: %.2f\n", balance);
+}
+
+// Withdraw 
+void withdraw() {
+    if (!authenticate()) return;
+
+    float amount;
+    char category[20];
+
+    printf("Enter withdrawal amount: ");
+    scanf("%f", &amount);
+
+    if (amount > balance) {
+        printf("Insufficient balance!\n");
+        return;
+    }
+
+    printf("Enter category (Food/Bills/Shopping): ");
+    scanf("%s", category);
+
+    balance -= amount;
+
+    strcpy(t[count].type, "Withdraw");
+    t[count].amount = amount;
+    strcpy(t[count].category, category);
+    count++;
+
+    fraudDetection(amount);
+
+    printf("Withdrawal successful! Balance: %.2f\n", balance);
+}
+
+// Show balance
+void checkBalance() {
+    printf("Current Balance: %.2f\n", balance);
+}
+
+// Monthly analysis
+void monthlyAnalysis() {
+    float totalSpent = 0;
+    float food = 0, bills = 0, shopping = 0;
+
+    for (int i = 0; i < count; i++) {
+        if (strcmp(t[i].type, "Withdraw") == 0) {
+            totalSpent += t[i].amount;
+
+            if (strcmp(t[i].category, "Food") == 0)
+                food += t[i].amount;
+            else if (strcmp(t[i].category, "Bills") == 0)
+                bills += t[i].amount;
+            else if (strcmp(t[i].category, "Shopping") == 0)
+                shopping += t[i].amount;
+        }
+    }
+
+    printf("\nMonthly Spending Analysis:\n");
+    printf("Total Spent: %.2f\n", totalSpent);
+    printf("Food: %.2f\n", food);
+    printf("Bills: %.2f\n", bills);
+    printf("Shopping: %.2f\n", shopping);
+}
+
+// Main function
+int main() {
+    int choice;
+
+    while (1) {
+        printf("\n===== BANK SYSTEM MENU =====\n");
+        printf("1. Deposit\n");
+        printf("2. Withdraw\n");
+        printf("3. Check Balance\n");
+        printf("4. Monthly Analysis\n");
+        printf("5. Exit\n");
+        printf("Enter choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1: deposit(); break;
+            case 2: withdraw(); break;
+            case 3: checkBalance(); break;
+            case 4: monthlyAnalysis(); break;
+            case 5: 
+                printf("Thank you!\n");
+                exit(0);
+            default:
+                printf("Invalid choice!\n");
+        }
+    }
+
+    return 0;
+}
